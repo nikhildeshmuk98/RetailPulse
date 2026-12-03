@@ -8,11 +8,6 @@ from sqlalchemy.engine import URL
 from functools import lru_cache
 from dotenv import load_dotenv
 
-
-# ==================================================
-# LOAD LOCAL ENVIRONMENT VARIABLES
-# ==================================================
-
 load_dotenv()
 
 
@@ -32,7 +27,8 @@ def get_db_config():
             "DB_USER",
             "DB_PASSWORD",
             "DB_NAME",
-            "DB_PORT"
+            "DB_PORT",
+            "DB_SSL_CA"
         ]:
             if key in st.secrets:
                 config[key] = st.secrets[key]
@@ -45,7 +41,8 @@ def get_db_config():
         "DB_USER": config.get("DB_USER") or os.getenv("DB_USER", "root"),
         "DB_PASSWORD": config.get("DB_PASSWORD") or os.getenv("DB_PASSWORD", ""),
         "DB_NAME": config.get("DB_NAME") or os.getenv("DB_NAME", "retailpulse_db"),
-        "DB_PORT": int(config.get("DB_PORT") or os.getenv("DB_PORT", "3306"))
+        "DB_PORT": int(config.get("DB_PORT") or os.getenv("DB_PORT", "3306")),
+        "DB_SSL_CA": config.get("DB_SSL_CA") or os.getenv("DB_SSL_CA")
     }
 
 
@@ -67,8 +64,15 @@ def get_engine():
         database=db["DB_NAME"]
     )
 
+    connect_args = {}
+
+    if db["DB_SSL_CA"]:
+        connect_args["ssl_ca"] = os.path.abspath(db["DB_SSL_CA"])
+        connect_args["ssl_verify_cert"] = True
+
     return create_engine(
         connection_url,
+        connect_args=connect_args,
         pool_pre_ping=True,
         pool_recycle=3600
     )
@@ -82,13 +86,19 @@ def get_connection():
 
     db = get_db_config()
 
-    return mysql.connector.connect(
-        host=db["DB_HOST"],
-        user=db["DB_USER"],
-        password=db["DB_PASSWORD"],
-        database=db["DB_NAME"],
-        port=db["DB_PORT"]
-    )
+    connection_args = {
+        "host": db["DB_HOST"],
+        "user": db["DB_USER"],
+        "password": db["DB_PASSWORD"],
+        "database": db["DB_NAME"],
+        "port": db["DB_PORT"]
+    }
+
+    if db["DB_SSL_CA"]:
+        connection_args["ssl_ca"] = os.path.abspath(db["DB_SSL_CA"])
+        connection_args["ssl_verify_cert"] = True
+
+    return mysql.connector.connect(**connection_args)
 
 
 # ==================================================
@@ -100,7 +110,6 @@ def read_query(query, params=None):
     engine = get_engine()
 
     with engine.connect() as connection:
-
         return pd.read_sql(
             text(query),
             connection,
@@ -124,7 +133,6 @@ def get_executive_kpis():
     """
 
     df = read_query(query)
-
     return df.iloc[0].to_dict()
 
 
@@ -168,29 +176,40 @@ def get_sales_data():
 # MONTHLY SALES ANALYSIS
 # ==================================================
 
+
 def get_monthly_sales(start_date=None, end_date=None):
 
     query = """
         SELECT
             CONCAT(
-                YEAR(invoice_date),
+                sales_year,
                 '-',
-                LPAD(MONTH(invoice_date), 2, '0')
+                LPAD(sales_month, 2, '0')
             ) AS month,
-            ROUND(SUM(revenue), 2) AS Revenue,
-            COUNT(DISTINCT invoice_no) AS Orders,
-            SUM(quantity) AS Units
-        FROM sales_transactions
-        WHERE (
-            :start_date IS NULL
-            OR invoice_date >= :start_date
-        )
-        AND (
-            :end_date IS NULL
-            OR invoice_date < DATE_ADD(:end_date, INTERVAL 1 DAY)
-        )
-        GROUP BY YEAR(invoice_date), MONTH(invoice_date)
-        ORDER BY YEAR(invoice_date), MONTH(invoice_date)
+            Revenue,
+            Orders,
+            Units
+        FROM (
+            SELECT
+                YEAR(invoice_date) AS sales_year,
+                MONTH(invoice_date) AS sales_month,
+                ROUND(SUM(revenue), 2) AS Revenue,
+                COUNT(DISTINCT invoice_no) AS Orders,
+                SUM(quantity) AS Units
+            FROM sales_transactions
+            WHERE (
+                :start_date IS NULL
+                OR invoice_date >= :start_date
+            )
+            AND (
+                :end_date IS NULL
+                OR invoice_date < DATE_ADD(:end_date, INTERVAL 1 DAY)
+            )
+            GROUP BY
+                YEAR(invoice_date),
+                MONTH(invoice_date)
+        ) AS monthly_sales
+        ORDER BY sales_year, sales_month
     """
 
     return read_query(
@@ -200,6 +219,7 @@ def get_monthly_sales(start_date=None, end_date=None):
             "end_date": end_date
         }
     )
+
 
 
 # ==================================================
@@ -304,13 +324,8 @@ def test_database():
         print("\nDatabase Integration Successful!")
 
     except Exception as error:
-
         print("Database Error:", error)
 
-
-# ==================================================
-# MAIN
-# ==================================================
 
 if __name__ == "__main__":
     test_database()
