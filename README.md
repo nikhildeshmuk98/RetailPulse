@@ -257,3 +257,23 @@ GitHub: https://github.com/nikhildeshmuk98
 ---
 
 *RetailPulse is an independent portfolio project developed to demonstrate practical skills in data cleaning, exploratory data analysis, SQL, customer segmentation, data visualization, and dashboard development.*
+
+## Dashboard Screenshots
+
+### 1. Executive Overview
+![Executive Overview](docs/screenshots/01_executive_overview.png)
+
+### 2. Sales Analytics
+![Sales Analytics](docs/screenshots/02_sales_analytics.png)
+
+### 3. Product Analytics
+![Product Analytics](docs/screenshots/03_product_analytics.png)
+
+### 4. Country Analytics
+![Country Analytics](docs/screenshots/04_country_analytics.png)
+
+### 5. Customer Analytics
+![Customer Analytics](docs/screenshots/05_customer_analytics.png)
+
+### 6. RFM Segmentation
+![RFM Segmentation](docs/screenshots/06_rfm_segmentation.png)
