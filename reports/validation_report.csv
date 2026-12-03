@@ -1,0 +1,11 @@
+Validation,Status
+No duplicate records in cleaned data,PASS
+No missing descriptions,PASS
+Missing customer IDs preserved,PASS
+Sales have positive quantities,PASS
+Sales have positive prices,PASS
+Sales have valid dates,PASS
+Sales contain no cancelled invoices,PASS
+Cancelled data contains only cancelled invoices,PASS
+Returns have negative quantities,PASS
+Price exceptions have non-positive prices,PASS

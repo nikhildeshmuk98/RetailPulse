@@ -1,0 +1,17 @@
+Metric,Count
+Total Records,1067371
+Total Columns,8
+Missing Descriptions,4382
+Missing Customer IDs,243007
+Duplicate Rows,34335
+Cancelled Transaction Rows,19494
+Cancelled Invoice Numbers,8292
+Negative Quantity Rows,22950
+Zero Quantity Rows,0
+Zero Price Rows,6202
+Negative Price Rows,5
+Invalid Dates,0
+Unique Invoices,53628
+Unique Products,5305
+Unique Customers,5942
+Unique Countries,43

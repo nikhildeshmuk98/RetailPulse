@@ -1,0 +1,10 @@
+Metric,Count
+Original Records,1067371
+Duplicate Records Removed,34335
+Records After Deduplication,1033036
+Missing Descriptions Replaced,4275
+Missing Customer IDs Preserved,235151
+Valid Sales Records,1007913
+Cancelled Records,19104
+Return Records,3393
+Price Exception Records,6019
